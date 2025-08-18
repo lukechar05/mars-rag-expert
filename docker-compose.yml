@@ -1,0 +1,59 @@
+version: '3.8'
+
+services:
+  mars-rag-expert:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: mars-rag-expert
+    ports:
+      - "8000:8000"
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - CHROMA_DB_PATH=./storage/chroma_db
+      - COLLECTION_NAME=mars_documents
+      - DOCUMENTS_FOLDER=./documents
+      - CHUNK_SIZE=1000
+      - CHUNK_OVERLAP=200
+      - API_HOST=0.0.0.0
+      - API_PORT=8000
+      - DEBUG=false
+    volumes:
+      # Persist ChromaDB data
+      - chroma_data:/app/storage/chroma_db
+      # Mount documents folder for easy updates
+      - ./documents:/app/documents:ro
+      # Optional: Mount logs
+      - ./logs:/app/logs
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - mars-rag-network
+
+  # Optional: Add a simple web UI (if you want to build one later)
+  # mars-rag-ui:
+  #   build:
+  #     context: ./frontend
+  #     dockerfile: Dockerfile
+  #   container_name: mars-rag-ui
+  #   ports:
+  #     - "3000:3000"
+  #   environment:
+  #     - REACT_APP_API_URL=http://localhost:8000
+  #   depends_on:
+  #     - mars-rag-expert
+  #   networks:
+  #     - mars-rag-network
+
+volumes:
+  chroma_data:
+    driver: local
+
+networks:
+  mars-rag-network:
+    driver: bridge
